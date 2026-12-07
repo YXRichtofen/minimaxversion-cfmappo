@@ -1,0 +1,30 @@
+# Ablation: identical to cf_mappo.yaml except the two objective advantages are
+# summed raw and standardised once, instead of being z-scored per objective.
+#
+# Because the environment scalar reward is (energy_raw + soc_raw) / reward_scale,
+# this makes CF-MAPPO optimise exactly the MAPPO objective.  Use it for an
+# apples-to-apples algorithm comparison: any remaining difference is then
+# attributable to credit assignment rather than to a different objective mix.
+hidden_dim: 128
+actor_lr: 0.00015
+critic_lr: 0.0008
+gamma: 0.99
+gae_lambda: 0.95
+clip_ratio: 0.20
+entropy_coef: 0.025
+target_kl: 0.025
+max_grad_norm: 0.50
+update_epochs: 6
+mini_batch_size: 256
+objective_weights: [0.65, 0.35]
+baseline_mode: policy_mean
+baseline_action: 0.5
+critic_warmup_updates: 5
+adv_std_floor: 0.001
+value_norm_decay: 0.95
+adv_gae_lambda: 0.0
+cf_gate_mode: ev
+adv_scaling: raw_sum
+lr_decay_episodes: 200
+actor_lr_end_ratio: 0.25
+entropy_coef_end: 0.012

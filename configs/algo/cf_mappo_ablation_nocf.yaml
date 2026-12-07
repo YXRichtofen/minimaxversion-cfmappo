@@ -1,0 +1,30 @@
+# Ablation: identical to cf_mappo.yaml except the counterfactual gate is
+# forced to zero, so the actor is driven purely by the dual-objective GAE.
+#
+# This isolates the contribution of counterfactual credit assignment.  If this
+# run matches cf_mappo.yaml, the counterfactual mechanism adds nothing and the
+# reported gains come from the multi-objective advantage normalisation plus the
+# hyper-parameters.
+hidden_dim: 128
+actor_lr: 0.00015
+critic_lr: 0.0008
+gamma: 0.99
+gae_lambda: 0.95
+clip_ratio: 0.20
+entropy_coef: 0.025
+target_kl: 0.025
+max_grad_norm: 0.50
+update_epochs: 6
+mini_batch_size: 256
+objective_weights: [0.65, 0.35]
+baseline_mode: policy_mean
+baseline_action: 0.5
+critic_warmup_updates: 5
+adv_std_floor: 0.001
+value_norm_decay: 0.95
+adv_gae_lambda: 0.0
+cf_gate_mode: disabled
+adv_scaling: per_objective
+lr_decay_episodes: 200
+actor_lr_end_ratio: 0.25
+entropy_coef_end: 0.012

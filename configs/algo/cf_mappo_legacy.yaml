@@ -1,0 +1,28 @@
+# Pre-2026-12 hyper-parameters (gamma 0.999, low actor lr, 0.8/0.2 weights)
+# combined with the FIXED advantage branch.
+#
+# Purpose: separate "the hyper-parameter retune" from "the counterfactual-head
+# fix".  Running this shows how much of the original MAPPO-vs-CF gap was caused
+# by gamma = 0.999 on a 1280-step single-episode rollout rather than by the
+# algorithm.  It is NOT a reproduction of the original code path: the old
+# zero-point anchor is gone (see algorithms/cf_mappo/core.py).
+hidden_dim: 128
+actor_lr: 0.00005
+critic_lr: 0.0006
+gamma: 0.999
+gae_lambda: 0.95
+clip_ratio: 0.20
+entropy_coef: 0.02
+target_kl: 0.01
+max_grad_norm: 0.50
+update_epochs: 8
+mini_batch_size: 256
+objective_weights: [0.8, 0.2]
+baseline_mode: policy_mean
+baseline_action: 0.5
+critic_warmup_updates: 5
+adv_std_floor: 0.001
+value_norm_decay: 0.8
+adv_gae_lambda: 0.0
+cf_gate_mode: ev
+adv_scaling: per_objective

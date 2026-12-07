@@ -1,0 +1,78 @@
+# Strict scanned MAPPO capability scenario: five stations, three ESS units.
+#
+# Selected from strict_low_voltage_schedule_scan_20260815_175931:
+# same-direction headway 360 s, opposite-direction phase 60 s.
+# Under original 1660/1540-V fixed threshold, the global 1439.2-V minimum at
+# 381 s retains about 726 kW ESS discharge headroom; it is not a 3x750-kW
+# hardware-saturation point.  This is therefore a real control-headroom test.
+case_name: five_station_3ess_strict_low_voltage_h360_p60_1280s
+TOTAL_TIME: 1280.0
+DT: 1.0
+POWER_MODE: DISTRIBUTED_DC_WITH_WAYSIDE_SC
+
+# Station 1..5 coordinates: 0, 2000, 2948, 3859, 5559 m.
+STATION_DISTANCES: [2000.0, 948.0, 911.0, 1700.0]
+
+# Three manual departures in each direction.  Total time includes the final
+# 780 s departure plus a 500 s route-completion margin.
+DEPARTURE_MODE: MANUAL
+HEADWAY_SCHEDULE: [[0.0, 1280.0, 360.0]]
+UP_TRAIN_COUNT: 3
+DOWN_TRAIN_COUNT: 3
+UP_FIRST_START: 0.0
+DOWN_FIRST_START: 60.0
+UP_HEADWAY: 360.0
+DOWN_HEADWAY: 360.0
+UP_DEPARTURE_LIST: [0.0, 360.0, 720.0]
+DOWN_DEPARTURE_LIST: [60.0, 420.0, 780.0]
+
+# Preserve existing ESS hardware and 1660/1540-V fixed reference.
+SUBSTATION_POSITIONS: [0.0, 2948.0, 5559.0]
+ESS_ENABLED: true
+ESS_POSITIONS: [0.0, 2948.0, 5559.0]
+ESS_RATED_POWER: 750000.0
+ESS_CAPACITANCE: 2160.0
+ESS_MAX_CAP_VOLTAGE: 620.0
+ESS_SOC_MIN: 0.2
+ESS_SOC_MAX: 0.95
+ESS_SOC_INIT: 0.68
+ESS_CHARGE_EFFICIENCY: 0.95
+ESS_DISCHARGE_EFFICIENCY: 0.95
+ESS_CHARGE_START_VOLTAGE: 1660.0
+ESS_CHARGE_FULL_VOLTAGE: 1708.0
+ESS_DISCHARGE_START_VOLTAGE: 1540.0
+ESS_DISCHARGE_FULL_VOLTAGE: 1490.0
+ESS_POWER_DAMPING: 0.45
+ESS_OUTER_ITER: 14
+ESS_POWER_TOL: 80.0
+
+# Unchanged train dynamics.
+TRAIN_MASS: 225000.0
+MAX_SPEED: 22.5
+DWELL_TIME: 28.0
+MAX_TRAC_ACC: 0.82
+MAX_SERV_DEC: -0.98
+MIN_SAFETY_MARGIN: 150.0
+DAVIS_A: 0.015
+DAVIS_B: 0.0005
+DAVIS_C: 1.5e-05
+ETA_TRACTION: 0.88
+ETA_REGEN: 0.85
+AUXILIARY_POWER: 92000.0
+
+# Unchanged DC traction-network and numerical settings.
+V_SUB_NO_LOAD: 1600.0
+R_SUB_INTERNAL: 0.15
+R_LINE_UNIT: 2.55e-05
+V_MAX_LIMIT: 1800.0
+BRAKE_CHOPPER_TOL: 0.5
+BRAKE_RESISTOR_OHM: 1.2
+POWERFLOW_MAX_ITER: 90
+POWERFLOW_TOL: 1.0e-05
+POWERFLOW_DAMPING: 0.55
+POWERFLOW_GROUND_CONDUCTANCE: 1.0e-07
+POWERFLOW_MIN_VOLTAGE_FOR_POWER: 500.0
+POWERFLOW_MIN_VOLTAGE: 100.0
+POWERFLOW_MAX_VOLTAGE: 2200.0
+CHOPPER_MAX_ITER: 10
+CHOPPER_BISECTION_ITER: 28

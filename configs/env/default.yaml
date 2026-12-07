@@ -1,0 +1,124 @@
+# Shared environment / controller / reward configuration.
+# Every algorithm is compared on exactly this file: algorithm YAML files must
+# contain only hyper-parameters.
+scenario: configs/scenario_5station_3ess.yaml
+
+simulator:
+  total_time_s: 1280.0
+  decision_interval_s: 1.0
+  initial_soc: [0.8, 0.6, 0.4]
+  seed: 101
+  validation_episodes: 1
+
+controller_mode: direct
+
+direct:
+  baseline_action: 0.5
+  ramp_ratio_per_s: 1.0
+  low_voltage_guard_v: 1500.0
+  high_voltage_guard_v: 1700.0
+  charge_safety_floor_v: 1540.0
+  discharge_safety_ceiling_v: 1800.0
+  reserve_floor_soc: 0.52
+  reserve_max_drop: 0.06
+  reserve_release_start_v: 1530.0
+  reserve_release_full_v: 1460.0
+  emergency_debt: 0.21
+
+threshold:
+  charge_start_v: 1660.0
+  charge_full_v: 1708.0
+  discharge_start_v: 1540.0
+  discharge_full_v: 1490.0
+  power_limit_ratio: 1.0
+
+rated_voltage_v: 1600.0
+stable_band_percent: 3.0
+voltage_min_v: 1400.0
+voltage_max_v: 1800.0
+power_limit_ratio: 1.0
+preview_radius_m: 3000.0
+brake_preview_horizon_s: 2.0
+regen_forecast_horizons_s: [1.0, 3.0, 5.0]
+
+# Regenerative-source gate.  The reference V25.31 run used
+# v226_regen_only_charge_gate=false with v226_grid_charge_audit=true, i.e. grid
+# charging allowed and audited; keep that as the default.
+allow_grid_charge: true
+grid_charge_audit: true
+grid_charge_tolerance_w: 100.0
+grid_charge_rel_tolerance: 0.001
+regen_gate_iterations: 0
+coordinate_gate_iterations: 5
+local_regen_radius_m: 2200.0
+
+# Ground overvoltage protection device (OVPD): one shunt sink per substation
+# node, open below ovpd_turn_on_v and reaching ovpd_rated_power_w at
+# ovpd_ceiling_v (the numerical solver ceiling).  Without it the finite
+# onboard brake resistor (1800^2 / 1.0 = 3240 kW) cannot absorb the full
+# regenerative power (measured down to -3848 kW), and the solver pins the
+# node at the 2200 V clamp with a megawatt-scale KCL violation.
+ovpd_enabled: true
+ovpd_rated_power_w: 4000000.0
+ovpd_turn_on_v: 1800.0
+ovpd_ceiling_v: 2200.0
+
+reward:
+  reward_scale: 20.0
+
+  band_low_v: 1540.0
+  band_high_v: 1660.0
+  band_gain: 12.0
+  high_band_relief: 1.0
+  excess_cap_v: 250.0
+  worst_band_gain: 3.0
+  physical_low_v: 1400.0
+  physical_high_v: 1800.0
+  physical_gain: 20.0
+  physical_event_gain: 20.0
+  solver_failure_gain: 12.0
+  residual_scale_w: 100000.0
+  brake_gain: 6.0
+  discharge_gain: 0.0
+  capture_gain: 12.0
+  support_gain: 3.0
+  support_scale_v: 20.0
+  duty_gain: 1.5
+  duty_scale_v: 60.0
+  relative_envelope_weight: 0.25
+  envelope_nominal_v: 1600.0
+  envelope_gain: 3.0
+  envelope_worst_gain: 1.0
+  envelope_margin_v: 5.0
+  envelope_scale_v: 10.0
+  envelope_deadband_v: 5.0
+
+  soc_variance_gain: 0.12
+  soc_variance_scale: 0.01
+  terminal_gap_gain: 8.0
+  terminal_gap_scale: 0.1
+  center_deficit_gain: 0.03
+  center_deficit_scale: 0.01
+  terminal_center_deficit_gain: 6.0
+  discharge_allocation_gain: 1.5
+  charge_allocation_gain: 1.0
+  allocation_soc_scale: 0.2
+  soc_progress_gain: 1.0
+  soc_progress_scale: 0.01
+  center_spread_gain: 1.5
+  center_spread_scale: 0.01
+  mean_soc_gain: 0.1
+  mean_soc_scale: 0.001
+  reserve_charge_gain: 4.0
+  reserve_charge_floor_soc: 0.52
+  reserve_charge_scale_soc: 0.05
+  mean_reserve_floor: 0.40
+  mean_reserve_process_gain: 3.0
+  mean_reserve_terminal_gain: 6.0
+  mean_reserve_scale: 0.03
+  mean_reserve_terminal_scale: 0.05
+  mean_reserve_terminal_cap: 3.0
+  adaptive_reserve_grow: 1.2
+  adaptive_reserve_decay: 0.85
+  adaptive_reserve_cap: 4.0
+  cumulative_brake_gap_potential_gain: 2.0

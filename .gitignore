@@ -1,0 +1,10 @@
+.venv/
+__pycache__/
+*.pyc
+datasets/
+outputs/
+evaluations/
+*.pt
+.cache/
+*.zip
+cf_mappo_refactor_source.txt
