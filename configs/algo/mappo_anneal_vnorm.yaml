@@ -1,0 +1,32 @@
+# MAPPO with the late-training anneal AND value-target normalization.
+#
+# Relative to configs/algo/mappo_anneal.yaml the only change is
+# use_value_norm: true (decay 0.95, same as cf_mappo.yaml).  The critic then
+# regresses a normalized value target while GAE still runs on raw returns.
+#
+# Everything else is identical to configs/algo/mappo.yaml: network widths,
+# GAE, clip ratio, update epochs, target KL, learning rates.  In particular the
+# learning rates are NOT retuned -- this file isolates the two standard
+# implementation details (lr/entropy anneal + value normalization) from the
+# original baseline.
+#
+# Note: with value normalization on, critic_loss is measured in normalized
+# coordinates and is NOT comparable with runs that have it off.
+hidden_dim: 128
+actor_lr: 0.0003
+critic_lr: 0.001
+gamma: 0.99
+gae_lambda: 0.95
+clip_ratio: 0.20
+entropy_coef: 0.01
+value_coef: 0.5
+max_grad_norm: 0.50
+update_epochs: 8
+mini_batch_size: 256
+target_kl: 0.03
+lr_decay_episodes: 200
+actor_lr_end_ratio: 0.25
+critic_lr_end_ratio: 1.0
+entropy_coef_end: 0.005
+use_value_norm: true
+value_norm_decay: 0.95

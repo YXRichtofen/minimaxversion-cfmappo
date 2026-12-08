@@ -22,5 +22,22 @@ class MAPPOConfig:
     mini_batch_size: int = 256
     target_kl: float = 0.03
 
+    # -- optional late-training anneal (disabled by default) ----------
+    # Same semantics as CFMAPPOConfig: keep the first half of
+    # ``lr_decay_episodes`` at the full lr / entropy coefficient, then ramp
+    # linearly to the end values.  ``lr_decay_episodes = 0`` disables it, so
+    # the plain MAPPO baseline is unchanged unless a YAML opts in.
+    lr_decay_episodes: int = 0
+    actor_lr_end_ratio: float = 1.0
+    critic_lr_end_ratio: float = 1.0
+    entropy_coef_end: float = -1.0  # <0 means "keep entropy_coef constant"
+
+    # -- optional value-target normalization (disabled by default) ------
+    # When enabled the critic regresses a normalized value target while GAE
+    # still uses raw returns, which decouples the critic loss scale from the
+    # physical reward scale.  Off by default so the plain baseline is unchanged.
+    use_value_norm: bool = False
+    value_norm_decay: float = 0.95
+
 
 __all__ = ["MAPPOConfig"]

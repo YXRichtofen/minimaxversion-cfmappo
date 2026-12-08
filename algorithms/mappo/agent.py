@@ -14,6 +14,7 @@ from algorithms.base import BaseAgent, EnvSpec, Transition
 from .buffer import RolloutBuffer
 from .config import MAPPOConfig
 from .networks import BetaActor, CentralCritic
+from .normalizer import ScalarValueNorm
 
 
 class MAPPOAgent(BaseAgent):
@@ -31,6 +32,8 @@ class MAPPOAgent(BaseAgent):
         self.actor_opt = torch.optim.Adam(self.actor.parameters(), lr=cfg.actor_lr, eps=1e-5)
         self.critic_opt = torch.optim.Adam(self.critic.parameters(), lr=cfg.critic_lr, eps=1e-5)
         self.buffer = RolloutBuffer(spec.obs_dim, spec.state_dim, spec.n_agents)
+        self.value_norm = (ScalarValueNorm(decay=cfg.value_norm_decay)
+                          if bool(getattr(cfg, "use_value_norm", False)) else None)
         self._update_count = 0
 
     # ------------------------------------------------------------------
@@ -86,14 +89,49 @@ class MAPPOAgent(BaseAgent):
 
         with torch.no_grad():
             values = self.critic(states)
+            if self.value_norm is not None:
+                # The critic head lives in normalized coordinates; GAE needs the
+                # raw-scale value estimate.
+                values = self.value_norm.denormalize(values)
             advantages, returns = self._gae(rewards, values, dones, cfg.gamma, cfg.gae_lambda)
             advantages = (advantages - advantages.mean()) / (advantages.std(unbiased=False) + 1e-8)
             adv_flat = advantages.unsqueeze(-1).expand(steps, n_agents).reshape(-1)
+
+        # Value target: normalized when enabled (critic regresses normalized
+        # coordinates), raw otherwise.
+        if self.value_norm is not None:
+            self.value_norm.update(returns.detach())
+            value_targets = self.value_norm.normalize(returns)
+        else:
+            value_targets = returns
 
         obs_flat = obs.reshape(steps * n_agents, -1)
         action_flat = actions.reshape(steps * n_agents, -1)
         old_flat = old_logp.reshape(steps * n_agents)
         batch_size = max(1, min(int(cfg.mini_batch_size), steps))
+
+        # Optional late-training anneal (mirrors cf_mappo): keep the first half
+        # at the full lr / entropy coefficient, then ramp linearly to the end
+        # values.  Disabled when lr_decay_episodes <= 0.
+        decay_episodes = int(cfg.lr_decay_episodes)
+        if decay_episodes > 0:
+            half = 0.5 * decay_episodes
+            progress_fraction = float(np.clip(
+                (self._update_count - half) / max(1.0, decay_episodes - half), 0.0, 1.0))
+        else:
+            progress_fraction = 0.0
+        cur_actor_lr = float(cfg.actor_lr) * (
+            1.0 - progress_fraction * (1.0 - float(cfg.actor_lr_end_ratio)))
+        cur_critic_lr = float(cfg.critic_lr) * (
+            1.0 - progress_fraction * (1.0 - float(cfg.critic_lr_end_ratio)))
+        for param_group in self.actor_opt.param_groups:
+            param_group["lr"] = cur_actor_lr
+        for param_group in self.critic_opt.param_groups:
+            param_group["lr"] = cur_critic_lr
+        entropy_end = float(cfg.entropy_coef_end)
+        cur_entropy_coef = (float(cfg.entropy_coef) if entropy_end < 0.0 else
+                            float(cfg.entropy_coef)
+                            + progress_fraction * (entropy_end - float(cfg.entropy_coef)))
 
         value_losses: list[float] = []
         actor_losses: list[float] = []
@@ -105,7 +143,7 @@ class MAPPOAgent(BaseAgent):
             perm = torch.randperm(steps, device=device)
             for start in range(0, steps, batch_size):
                 idx = perm[start:start + batch_size]
-                loss_v = torch.nn.functional.mse_loss(self.critic(states[idx]), returns[idx])
+                loss_v = torch.nn.functional.mse_loss(self.critic(states[idx]), value_targets[idx])
                 self.critic_opt.zero_grad(set_to_none=True)
                 loss_v.backward()
                 torch.nn.utils.clip_grad_norm_(self.critic.parameters(), cfg.max_grad_norm)
@@ -121,7 +159,7 @@ class MAPPOAgent(BaseAgent):
                 unclipped = ratio * adv_flat[idx]
                 clipped = torch.clamp(ratio, 1.0 - cfg.clip_ratio, 1.0 + cfg.clip_ratio) * adv_flat[idx]
                 loss_a = (-torch.minimum(unclipped, clipped).mean()
-                          - cfg.entropy_coef * entropy.mean())
+                          - cur_entropy_coef * entropy.mean())
                 self.actor_opt.zero_grad(set_to_none=True)
                 loss_a.backward()
                 torch.nn.utils.clip_grad_norm_(self.actor.parameters(), cfg.max_grad_norm)
@@ -142,6 +180,13 @@ class MAPPOAgent(BaseAgent):
             "kl": float(np.mean(kls)) if kls else 0.0,
             "clip_frac": float(np.mean(clip_fracs)) if clip_fracs else 0.0,
             "kl_early_stop": float(stopped_early),
+            "actor_lr": float(cur_actor_lr),
+            "critic_lr": float(cur_critic_lr),
+            "entropy_coef": float(cur_entropy_coef),
+            "anneal_progress": float(progress_fraction),
+            "value_norm_enabled": float(self.value_norm is not None),
+            "vnorm_mean": (float(self.value_norm.mean.item()) if self.value_norm is not None else 0.0),
+            "vnorm_std": (float(self.value_norm.std().item()) if self.value_norm is not None else 0.0),
             "rollout_steps": float(steps),
             "reward_scalar_mean": float(self.buffer.scalar_rewards.mean()),
         }
@@ -158,6 +203,7 @@ class MAPPOAgent(BaseAgent):
             "critic": self.critic.state_dict(),
             "actor_opt": self.actor_opt.state_dict(),
             "critic_opt": self.critic_opt.state_dict(),
+            "value_norm": (self.value_norm.state_dict() if self.value_norm is not None else None),
             "update_count": self._update_count,
             "extra": dict(extra or {}),
         }
@@ -177,6 +223,8 @@ class MAPPOAgent(BaseAgent):
         agent.critic.load_state_dict(payload["critic"])
         agent.actor_opt.load_state_dict(payload["actor_opt"])
         agent.critic_opt.load_state_dict(payload["critic_opt"])
+        if agent.value_norm is not None and payload.get("value_norm"):
+            agent.value_norm.load_state_dict(payload["value_norm"])
         agent._update_count = int(payload.get("update_count", 0))
         return agent
 

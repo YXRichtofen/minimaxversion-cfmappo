@@ -1,0 +1,26 @@
+# MAPPO with the same late-training anneal as cf_mappo.yaml.
+#
+# Only difference from configs/algo/mappo.yaml: the three anneal fields below
+# (plus an explicit no-op critic_lr_end_ratio).  Everything else -- network
+# widths, GAE, clip ratio, update epochs, target KL, value target scaling -- is
+# identical, so a run against configs/algo/mappo.yaml isolates the anneal.
+#
+# End values keep the same relative shape as CF (actor lr x0.25, entropy
+# coefficient x0.5).  critic_lr is deliberately NOT annealed here so that the
+# only changed variables are actor lr and the entropy coefficient.
+hidden_dim: 128
+actor_lr: 0.0003
+critic_lr: 0.001
+gamma: 0.99
+gae_lambda: 0.95
+clip_ratio: 0.20
+entropy_coef: 0.01
+value_coef: 0.5
+max_grad_norm: 0.50
+update_epochs: 8
+mini_batch_size: 256
+target_kl: 0.03
+lr_decay_episodes: 200
+actor_lr_end_ratio: 0.25
+critic_lr_end_ratio: 1.0
+entropy_coef_end: 0.005
