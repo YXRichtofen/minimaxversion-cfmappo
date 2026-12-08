@@ -1,0 +1,27 @@
+# MAPPO with value-target normalization only (no anneal).
+#
+# Relative to configs/algo/mappo.yaml the only change is use_value_norm: true.
+# The anneal fields are explicitly switched off, so a run against
+# configs/algo/mappo_anneal_vnorm.yaml isolates the anneal on top of the
+# value normalization.
+#
+# Note: with value normalization on, critic_loss is measured in normalized
+# coordinates and is NOT comparable with runs that have it off.
+hidden_dim: 128
+actor_lr: 0.0003
+critic_lr: 0.001
+gamma: 0.99
+gae_lambda: 0.95
+clip_ratio: 0.20
+entropy_coef: 0.01
+value_coef: 0.5
+max_grad_norm: 0.50
+update_epochs: 8
+mini_batch_size: 256
+target_kl: 0.03
+lr_decay_episodes: 0
+actor_lr_end_ratio: 1.0
+critic_lr_end_ratio: 1.0
+entropy_coef_end: -1.0
+use_value_norm: true
+value_norm_decay: 0.95
